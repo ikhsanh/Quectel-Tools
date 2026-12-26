@@ -24,7 +24,7 @@
 ## 📑 Daftar Isi
 
 1. [Persiapan (Tools & Driver)](#-1-persiapan-tools--driver)
-2. [Daftar Firmware RG501Q-EU & Changelog](#-2-daftar-firmware-rg501q-eu--changelog)
+2. [Daftar Firmware Modem & Changelog](#-2-daftar-firmware-modem--changelog)
 3. [Instruksi Flash Firmware](#-3-instruksi-flash-firmware)
    - [Metode Windows (QFlash)](#metode-1-windows-qflash)
    - [Metode Linux / OpenWrt (QFirehose)](#metode-2-linux--openwrt-qfirehose)
@@ -61,9 +61,9 @@ Sebelum memulai, unduh dan siapkan seluruh perangkat lunak berikut di PC Windows
 
 ---
 
-## 📦 2. Daftar Firmware RG501Q-EU & Changelog
+## 📦 2. Daftar Firmware Modem & Changelog
 
-Berikut adalah daftar firmware untuk modem **Quectel RG501Q-EU** (berbasis Qualcomm Snapdragon X55 / SDX55):
+### a. Quectel RG501Q-EU (SDX55)
 
 | Versi Firmware | Baseline | Catatan & Perkiraan Perubahan (Changelog) | Link Download |
 | :--- | :--- | :--- | :--- |
@@ -71,8 +71,21 @@ Berikut adalah daftar firmware untuk modem **Quectel RG501Q-EU** (berbasis Qualc
 | `RG501QEUAAR12A11M4G_04.301.04.301` | **R12A11** | • Pembaruan pemeliharaan (*maintenance update*) pada cabang R12A11.<br>• Perbaikan stabilitas koneksi 5G NSA (mengurangi *drop* ke LTE pada band seperti n78/n28).<br>• Perbaikan pembacaan metrik sinyal (SINR/RSSI) & pembaruan profil MBN operator. | [Download (MediaFire)](https://www.mediafire.com/file/ccsey5nsauby8a5/RG501QEUAAR12A11M4G_04.301.04.301.zip/file) |
 | `RG501QEUAAR13A01M4G_04.200.04.200` | **R13A01** | • Peningkatan ke baseline mayor **R13A01** (lebih baru dari R12).<br>• Peningkatan manajemen koneksi & *handover* 5G NSA/SA.<br>• Integrasi patch keamanan baseband (seperti mitigasi kerentanan 5Ghoul) serta pembaruan kompatibilitas operator/CA. | [Download (MediaFire)](https://www.mediafire.com/file/fkib2g02x29ymik/RG501QEUAAR13A01M4G_04.200.04.200.zip/file) |
 
+### b. Quectel RM520N-EU (SDX62 / SDXLEMUR)
+
+| Versi Firmware | Baseline | Catatan & Keterangan | Link Download |
+| :--- | :--- | :--- | :--- |
+| `RM520NEUDAR03A09M4G_A0.300.A0.300` | **R03** | • Baseline utama **R03** terbaru (direkomendasikan).<br>• Tidak dapat di-downgrade ke versi yang dirilis sebelum `RM520NEUDAR03A02M4G_01.200.01.200`. | [Download (MediaFire)](https://www.mediafire.com/file/liqczoj4ukmhvkf/RM520NEUDAR03A09M4G_A0.300.A0.300.zip.zip/file) |
+
+### c. Quectel RG520N-EU
+
+| Versi Firmware | Baseline | Catatan & Keterangan | Link Download |
+| :--- | :--- | :--- | :--- |
+| `RG520NEUDCR01A09M4G_01.200.01.200` | **R01** | • Firmware cabang baseline **R01**. | [Download (MediaFire)](https://www.mediafire.com/file/fni5az5e4dliqk4/RG520NEUDCR01A09M4G_01.200.01.200.zip/file) |
+| `RG520NEUDCR03A06M4G_A0.300.A0.300` | **R03** | • Pembaruan pada baseline **R03** yang lebih baru. | [Download (MediaFire)](https://www.mediafire.com/file/12bue8wu6j2zip4/RG520NEUDCR03A06M4G_A0.300.A0.300.zip/file) |
+
 > [!NOTE]
-> **Tentang Changelog Resmi:** Quectel tidak mempublikasikan *changelog* rinci per sub-versi secara terbuka untuk publik (biasanya hanya tersedia melalui tiket Quectel Technical Support atau vendor router OEM seperti Teltonika). Ringkasan di atas disusun berdasarkan struktur penamaan versi (`R12A11` → `R13A01`) dan catatan komunitas pengguna modul RG501Q-EU.
+> **Tentang Changelog Resmi:** Quectel tidak mempublikasikan *changelog* rinci per sub-versi secara terbuka untuk publik (biasanya hanya tersedia melalui tiket Quectel Technical Support atau vendor router OEM seperti Teltonika). Ringkasan di atas disusun berdasarkan struktur penamaan versi dan catatan komunitas pengguna modul Quectel.
 
 ---
 
@@ -147,7 +160,18 @@ Panduan ini digunakan untuk mengatur modem agar bekerja dalam mode **PCIe Root C
 
 ### 4.2 Mengaktifkan Port Ethernet (RGMII / PHY Mode)
 
-Di dalam terminal **PuTTY**, kirim perintah AT berikut secara berurutan untuk mengaktifkan mode Ethernet (contoh untuk chipset **RTL8125**) dan auto-connect WAN:
+#### Langkah 1: Reset Pabrik Modem (Wajib setelah Flash Firmware)
+Sebelum memasukkan perintah konfigurasi lainnya, kirimkan perintah reset pabrik berikut di **PuTTY**:
+
+```at
+AT+QCFG="resetfactory"
+```
+
+> [!IMPORTANT]
+> **Mengapa harus reset pabrik?** Perintah ini dilakukan agar konfigurasi modem benar-benar bersih dan ter-reset sempurna setelah proses *flash firmware*. Setelah modem membalas **`OK`**, modem akan **otomatis reboot**. Tunggu hingga modem menyala kembali (buka ulang sesi PuTTY jika port COM sempat terputus), barulah lanjutkan ke perintah AT berikutnya di bawah ini.
+
+#### Langkah 2: Konfigurasi Ethernet (RGMII / PHY Mode)
+Setelah modem selesai reboot, kirim perintah AT berikut secara berurutan untuk mengaktifkan mode Ethernet (contoh untuk chipset **RTL8125**) dan auto-connect WAN:
 
 ```at
 AT+QCFG="data_interface",0,0

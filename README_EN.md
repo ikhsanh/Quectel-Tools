@@ -24,7 +24,7 @@
 ## 📑 Table of Contents
 
 1. [Prerequisites (Tools & Drivers)](#-1-prerequisites-tools--drivers)
-2. [RG501Q-EU Firmware List & Changelog](#-2-rg501q-eu-firmware-list--changelog)
+2. [Modem Firmware List & Changelog](#-2-modem-firmware-list--changelog)
 3. [Firmware Update Instructions](#-3-firmware-update-instructions)
    - [Windows Method (QFlash)](#method-1-windows-qflash)
    - [Linux / OpenWrt Method (QFirehose)](#method-2-linux--openwrt-qfirehose)
@@ -61,9 +61,9 @@ Before starting, download and prepare the following tools on your Windows PC:
 
 ---
 
-## 📦 2. RG501Q-EU Firmware List & Changelog
+## 📦 2. Modem Firmware List & Changelog
 
-Below are the firmware builds for the **Quectel RG501Q-EU** 5G module (Qualcomm Snapdragon X55 / SDX55):
+### a. Quectel RG501Q-EU (SDX55)
 
 | Firmware Version | Baseline | Notes & Expected Changes (Changelog) | Download Link |
 | :--- | :--- | :--- | :--- |
@@ -71,8 +71,21 @@ Below are the firmware builds for the **Quectel RG501Q-EU** 5G module (Qualcomm 
 | `RG501QEUAAR12A11M4G_04.301.04.301` | **R12A11** | • Maintenance update on the R12A11 branch.<br>• Improved 5G NSA connection stability (reduces premature fallback to LTE on bands like n78/n28).<br>• Improved signal metric reporting (SINR/RSSI) & updated operator MBN profiles. | [Download (MediaFire)](https://www.mediafire.com/file/ccsey5nsauby8a5/RG501QEUAAR12A11M4G_04.301.04.301.zip/file) |
 | `RG501QEUAAR13A01M4G_04.200.04.200` | **R13A01** | • Upgrade to the newer **R13A01** major baseline.<br>• Enhanced 5G NSA/SA connection management & handovers.<br>• Baseband security patches (such as 5Ghoul mitigations) and updated carrier/CA compatibility. | [Download (MediaFire)](https://www.mediafire.com/file/fkib2g02x29ymik/RG501QEUAAR13A01M4G_04.200.04.200.zip/file) |
 
+### b. Quectel RM520N-EU (SDX62 / SDXLEMUR)
+
+| Firmware Version | Baseline | Notes & Details | Download Link |
+| :--- | :--- | :--- | :--- |
+| `RM520NEUDAR03A09M4G_A0.300.A0.300` | **R03** | • Latest **R03** main baseline (recommended).<br>• Cannot be downgraded to versions released before `RM520NEUDAR03A02M4G_01.200.01.200`. | [Download (MediaFire)](https://www.mediafire.com/file/liqczoj4ukmhvkf/RM520NEUDAR03A09M4G_A0.300.A0.300.zip.zip/file) |
+
+### c. Quectel RG520N-EU
+
+| Firmware Version | Baseline | Notes & Details | Download Link |
+| :--- | :--- | :--- | :--- |
+| `RG520NEUDCR01A09M4G_01.200.01.200` | **R01** | • **R01** baseline firmware branch. | [Download (MediaFire)](https://www.mediafire.com/file/fni5az5e4dliqk4/RG520NEUDCR01A09M4G_01.200.01.200.zip/file) |
+| `RG520NEUDCR03A06M4G_A0.300.A0.300` | **R03** | • Newer **R03** baseline update. | [Download (MediaFire)](https://www.mediafire.com/file/12bue8wu6j2zip4/RG520NEUDCR03A06M4G_A0.300.A0.300.zip/file) |
+
 > [!NOTE]
-> **About Official Changelogs:** Quectel does not publish granular per-build release notes publicly (they are typically distributed privately via Quectel Technical Support or OEM router vendors such as Teltonika). The summaries above reflect the version progression (`R12A11` → `R13A01`) and community-tracked improvements for the RG501Q-EU module family.
+> **About Official Changelogs:** Quectel does not publish granular per-build release notes publicly (they are typically distributed privately via Quectel Technical Support or OEM router vendors such as Teltonika). The summaries above reflect the version progression and community-tracked improvements for Quectel modules.
 
 ---
 
@@ -147,7 +160,18 @@ This guide configures the modem into **PCIe Root Complex / RGMII** mode so it ca
 
 ### 4.2 Getting the Ethernet Port Working (RGMII / PHY Mode)
 
-In **PuTTY**, send the following AT commands in order to enable Ethernet mode (example for **RTL8125**) and auto-connect WAN:
+#### Step 1: Factory Reset the Modem (Required after Firmware Flash)
+Before sending any other configuration commands, run the following factory reset command in **PuTTY**:
+
+```at
+AT+QCFG="resetfactory"
+```
+
+> [!IMPORTANT]
+> **Why perform a factory reset?** This ensures the modem's configuration is completely clean and properly reset after flashing firmware. Once the modem replies with **`OK`**, it will **automatically reboot**. Wait for the modem to finish rebooting (reopen PuTTY if the COM port disconnects), and then proceed to the next AT commands below.
+
+#### Step 2: Configure Ethernet (RGMII / PHY Mode)
+After the modem finishes rebooting, send the following AT commands in order to enable Ethernet mode (example for **RTL8125**) and auto-connect WAN:
 
 ```at
 AT+QCFG="data_interface",0,0
