@@ -365,21 +365,113 @@ Repository: **[dr-dolomite/QManager-RM520N](https://github.com/dr-dolomite/QMana
 
 ## 🛠️ 6. AT Commands Cheat Sheet & Troubleshooting
 
+### 6.1 If `wget` is Not Installed (RG501Q-EU)
+
+Some Quectel modem firmwares (such as RG501Q-EU) do not include `wget` by default. You can install it directly from the modem shell (SSH / ADB) using **[ikhsanh/wget-rg501q](https://github.com/ikhsanh/wget-rg501q)**:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikhsanh/wget-rg501q/main/install_wget.sh | bash
+```
+
+Verify installation:
+```sh
+wget --version
+```
+
+---
+
+### 6.2 Permanent TTL Fix (`TTL=64` / `HL=64`)
+
+To permanently lock outgoing packet TTL/Hop Limit to `64` on the `rmnet+` interface via `iptables` and a `systemd` service, use **[ikhsanh/fixttl](https://github.com/ikhsanh/fixttl)**:
+
+**Using `curl`:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikhsanh/fixttl/main/install.sh | sh
+```
+
+**Using `wget`:**
+```sh
+wget -qO- https://raw.githubusercontent.com/ikhsanh/fixttl/main/install.sh | sh
+```
+
+Verify service status and `iptables` rules:
+```sh
+systemctl status ttl-override.service
+iptables -t mangle -L POSTROUTING -v -n
+```
+
+---
+
+### 6.3 Complete Quectel 5G AT Commands List
+
 <details>
-<summary>Click to expand useful AT commands & common troubleshooting tips</summary>
+<summary>Click to expand the full AT Commands reference (IMEI, PCI Lock, Band Lock, Signal, Reset)</summary>
+
+#### 1️⃣ Device Info & Temperature
+| AT Command | Description |
+| :--- | :--- |
+| `ATI` | Display modem model and basic information |
+| `AT+QGMR` | Check current modem firmware version |
+| `AT+QTEMP` | Check internal modem temperature sensors (°C) |
+
+#### 2️⃣ Query & Change IMEI
+| AT Command | Description |
+| :--- | :--- |
+| `AT+EGMR=0,7` | Read currently configured IMEI |
+| `AT+EGMR=1,7,"<15_DIGIT_IMEI>"` | Write/change modem IMEI (follow with `AT+CFUN=1,1` to apply) |
+
+> [!NOTE]
+> Use IMEI modification responsibly and comply with local telecommunications regulations in your jurisdiction.
+
+#### 3️⃣ SIM, Signal, Carrier Aggregation (CA) & IP Status
+| AT Command | Description |
+| :--- | :--- |
+| `AT+QSIMSTAT?` | Check SIM card detection (`0,1` = detected, `0,0` = not detected) |
+| `AT+QUIMSLOT?` | Check active SIM slot |
+| `AT+QUIMSLOT=1` | Switch to SIM slot 1 (use `2` for slot 2) |
+| `AT+QENG="servingcell"` | Show serving cell info, EARFCN, PCI, RSRP/RSRQ/SINR (`NOCONN` is normal, `LIMSERV` usually means wrong APN) |
+| `AT+QENG="neighbourcell"` | Scan neighboring cells for PCI locking reference |
+| `AT+QCAINFO` | Show active Carrier Aggregation (CA) details |
+| `AT+QRSRP` | Show per-antenna RSRP values (4x4 MIMO) |
+| `AT+QMAP="WWAN"` | Check WAN IP address assigned by the carrier |
+| `AT+CGPADDR` | Show active IP address per PDP context |
+
+#### 4️⃣ Network Mode & Band Locking (LTE / 5G NR)
+| AT Command | Description |
+| :--- | :--- |
+| `AT+QNWPREFCFG="mode_pref"` | Query current network mode preference |
+| `AT+QNWPREFCFG="mode_pref",LTE` | Lock to **4G LTE only** |
+| `AT+QNWPREFCFG="mode_pref",NR5G` | Lock to **5G SA only** |
+| `AT+QNWPREFCFG="mode_pref",LTE:NR5G` | Allow **4G LTE + 5G** (Auto / NSA) |
+| `AT+QNWPREFCFG="lte_band"` | Query currently enabled LTE bands |
+| `AT+QNWPREFCFG="lte_band",1:3:40` | Lock specific LTE bands (e.g., B1, B3, B40) |
+| `AT+QNWPREFCFG="nsa_nr5g_band"` | Query currently enabled 5G NSA bands |
+| `AT+QNWPREFCFG="nr5g_band",78` | Lock specific 5G SA/NR bands (e.g., n78) |
+
+#### 5️⃣ PCI / Cell Locking (4G LTE & 5G SA)
+First run `AT+QENG="servingcell"` or `AT+QENG="neighbourcell"` to find the target **EARFCN/FREQ** and **PCI**.
 
 | AT Command | Description |
 | :--- | :--- |
-| `AT+QGMR` | Check current modem firmware version |
-| `AT+QSIMSTAT?` | Check SIM card detection (`0,1` = detected, `0,0` = not detected) |
-| `AT+QUIMSLOT?` | Check active SIM slot |
-| `AT+QENG="servingcell"` | Show signal metrics & connection state (`NOCONN` is normal, `LIMSERV` usually means wrong APN) |
-| `AT+QMAP="WWAN"` | Check if the modem has an IP address assigned by the carrier |
-| `AT+CGDCONT?` | List currently configured APNs per PDP context |
+| `AT+QNWLOCK="common/4g"` | Query 4G cell lock status (`0` = unlocked) |
+| `AT+QNWLOCK="common/4g",1,<EARFCN>,<PCI>` | Lock to a specific 4G cell (e.g., `AT+QNWLOCK="common/4g",1,1474,251`) |
+| `AT+QNWLOCK="common/4g",0` | Unlock 4G cell lock |
+| `AT+QNWLOCK="common/5g"` | Query 5G SA cell lock status (`0` = unlocked) |
+| `AT+QNWLOCK="common/5g",1,<FREQ>,<PCI>,<SCS>,<BAND>` | Lock to a specific 5G SA cell (e.g., `AT+QNWLOCK="common/5g",1,634000,546,30,78`) |
+| `AT+QNWLOCK="common/5g",0` | Unlock 5G SA cell lock |
+
+#### 6️⃣ APN, MBN Profiles & Reboot / Reset
+| AT Command | Description |
+| :--- | :--- |
+| `AT+CGDCONT?` | List configured APNs per PDP context |
+| `AT+CGDCONT=1,"IPV4V6","apn_name"` | Set APN in PDP context 1 |
 | `AT+QMAPWAC=1` | Enable WAN auto-connect for Ethernet/RGMII mode |
-| `AT+QMBNCFG="AutoSel",0` | Disable automatic MBN profile selection (useful if MBN overrides your APN) |
+| `AT+QMBNCFG="AutoSel",0` | Disable automatic MBN profile selection (prevents APN override) |
+| `AT+QMBNCFG="list"` | List available MBN profiles |
+| `AT+QMBNCFG="deactivate"` | Deactivate the currently active MBN profile |
 | `AT+CFUN=0` / `AT+CFUN=1` | Turn cellular radio off / on without a full reboot |
 | `AT+CFUN=1,1` | Perform a full modem reboot |
+| `AT+QCFG="resetfactory"` | Factory reset modem configuration (automatically reboots after `OK`) |
 
 </details>
 

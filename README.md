@@ -365,21 +365,113 @@ Repositori: **[dr-dolomite/QManager-RM520N](https://github.com/dr-dolomite/QMana
 
 ## 🛠️ 6. Cheat Sheet AT Command & Troubleshooting
 
+### 6.1 Jika `wget` Belum Terinstal (RG501Q-EU)
+
+Beberapa firmware modem Quectel (seperti RG501Q-EU) tidak menyertakan `wget` secara bawaan. Anda dapat menginstalnya langsung dari shell modem (SSH / ADB) menggunakan repositori **[ikhsanh/wget-rg501q](https://github.com/ikhsanh/wget-rg501q)**:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikhsanh/wget-rg501q/main/install_wget.sh | bash
+```
+
+Verifikasi hasil instalasi:
+```sh
+wget --version
+```
+
+---
+
+### 6.2 Fix TTL Permanen (`TTL=64` / `HL=64`)
+
+Untuk mengunci nilai TTL/Hop Limit paket keluar menjadi `64` secara permanen pada interface `rmnet+` (agar tethering/router tidak terdeteksi atau terbatasi kuota khusus oleh operator), gunakan skrip & systemd service dari **[ikhsanh/fixttl](https://github.com/ikhsanh/fixttl)**:
+
+**Menggunakan `curl`:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikhsanh/fixttl/main/install.sh | sh
+```
+
+**Menggunakan `wget`:**
+```sh
+wget -qO- https://raw.githubusercontent.com/ikhsanh/fixttl/main/install.sh | sh
+```
+
+Verifikasi status service & rule `iptables`:
+```sh
+systemctl status ttl-override.service
+iptables -t mangle -L POSTROUTING -v -n
+```
+
+---
+
+### 6.3 Daftar Lengkap AT Command Quectel 5G
+
 <details>
-<summary>Klik untuk membuka daftar AT Command penting & solusi masalah umum</summary>
+<summary>Klik untuk membuka daftar lengkap AT Command (IMEI, Lock PCI, Band Lock, Sinyal, Reset)</summary>
+
+#### 1️⃣ Informasi Perangkat & Suhu
+| Perintah AT | Fungsi |
+| :--- | :--- |
+| `ATI` | Menampilkan model modem dan informasi dasar |
+| `AT+QGMR` | Mengecek versi firmware modem saat ini |
+| `AT+QTEMP` | Mengecek suhu sensor internal modem (°C) |
+
+#### 2️⃣ Cek & Ganti IMEI
+| Perintah AT | Fungsi |
+| :--- | :--- |
+| `AT+EGMR=0,7` | Membaca IMEI yang aktif saat ini |
+| `AT+EGMR=1,7,"<IMEI_15_DIGIT>"` | Mengganti IMEI modem (lanjutkan `AT+CFUN=1,1` agar tersimpan) |
+
+> [!NOTE]
+> Gunakan fitur ubah IMEI secara bijak dan patuhi regulasi telekomunikasi yang berlaku di wilayah Anda.
+
+#### 3️⃣ Cek SIM, Sinyal, Carrier Aggregation (CA) & IP
+| Perintah AT | Fungsi |
+| :--- | :--- |
+| `AT+QSIMSTAT?` | Mengecek deteksi kartu SIM (`0,1` = terdeteksi, `0,0` = tidak terdeteksi) |
+| `AT+QUIMSLOT?` | Mengecek slot SIM yang sedang aktif |
+| `AT+QUIMSLOT=1` | Pindah ke slot SIM 1 (ubah ke `2` untuk slot SIM 2) |
+| `AT+QENG="servingcell"` | Melihat info sel utama, EARFCN, PCI, RSRP/RSRQ/SINR (`NOCONN` normal, `LIMSERV` biasanya APN salah) |
+| `AT+QENG="neighbourcell"` | Memindai sel tetangga di sekitar untuk referensi Lock PCI |
+| `AT+QCAINFO` | Melihat detail Carrier Aggregation (CA) yang sedang aktif |
+| `AT+QRSRP` | Melihat nilai RSRP per port antena (4x4 MIMO) |
+| `AT+QMAP="WWAN"` | Mengecek status IP WAN yang didapat dari operator |
+| `AT+CGPADDR` | Menampilkan alamat IP aktif pada PDP context |
+
+#### 4️⃣ Lock Mode Jaringan & Band (LTE / 5G NR)
+| Perintah AT | Fungsi |
+| :--- | :--- |
+| `AT+QNWPREFCFG="mode_pref"` | Mengecek mode jaringan aktif saat ini |
+| `AT+QNWPREFCFG="mode_pref",LTE` | Mengunci jaringan ke **4G LTE saja** |
+| `AT+QNWPREFCFG="mode_pref",NR5G` | Mengunci jaringan ke **5G SA saja** |
+| `AT+QNWPREFCFG="mode_pref",LTE:NR5G` | Mengizinkan **4G LTE + 5G** (Auto / NSA) |
+| `AT+QNWPREFCFG="lte_band"` | Mengecek band LTE yang aktif |
+| `AT+QNWPREFCFG="lte_band",1:3:40` | Mengunci band LTE tertentu (contoh: B1, B3, B40) |
+| `AT+QNWPREFCFG="nsa_nr5g_band"` | Mengecek band 5G NSA yang aktif |
+| `AT+QNWPREFCFG="nr5g_band",78` | Mengunci band 5G SA/NR tertentu (contoh: n78) |
+
+#### 5️⃣ Lock PCI / Cell Lock (4G LTE & 5G SA)
+Sebelum melakukan lock, jalankan `AT+QENG="servingcell"` atau `AT+QENG="neighbourcell"` untuk mendapatkan nilai **EARFCN/FREQ** dan **PCI**.
 
 | Perintah AT | Fungsi |
 | :--- | :--- |
-| `AT+QGMR` | Mengecek versi firmware modem saat ini |
-| `AT+QSIMSTAT?` | Mengecek status deteksi kartu SIM (`0,1` = terdeteksi, `0,0` = tidak terdeteksi) |
-| `AT+QUIMSLOT?` | Mengecek slot SIM yang sedang aktif |
-| `AT+QENG="servingcell"` | Melihat info sinyal detail & status koneksi (`NOCONN` normal, `LIMSERV` biasanya APN salah) |
-| `AT+QMAP="WWAN"` | Mengecek apakah modem sudah mendapatkan alamat IP dari operator |
-| `AT+CGDCONT?` | Menampilkan daftar APN yang tersimpan pada PDP context |
+| `AT+QNWLOCK="common/4g"` | Mengecek status lock sel 4G (`0` = tidak dikunci) |
+| `AT+QNWLOCK="common/4g",1,<EARFCN>,<PCI>` | Mengunci sel 4G tertentu (contoh: `AT+QNWLOCK="common/4g",1,1474,251`) |
+| `AT+QNWLOCK="common/4g",0` | Membuka kunci (unlock) sel 4G |
+| `AT+QNWLOCK="common/5g"` | Mengecek status lock sel 5G SA (`0` = tidak dikunci) |
+| `AT+QNWLOCK="common/5g",1,<FREQ>,<PCI>,<SCS>,<BAND>` | Mengunci sel 5G SA (contoh: `AT+QNWLOCK="common/5g",1,634000,546,30,78`) |
+| `AT+QNWLOCK="common/5g",0` | Membuka kunci (unlock) sel 5G SA |
+
+#### 6️⃣ APN, Profil MBN & Reboot / Reset
+| Perintah AT | Fungsi |
+| :--- | :--- |
+| `AT+CGDCONT?` | Menampilkan daftar APN pada PDP context |
+| `AT+CGDCONT=1,"IPV4V6","nama_apn"` | Mengatur APN pada PDP context 1 |
 | `AT+QMAPWAC=1` | Mengaktifkan auto-connect WAN untuk mode Ethernet/RGMII |
-| `AT+QMBNCFG="AutoSel",0` | Mematikan pemilihan profil MBN otomatis (berguna jika APN sering tertimpa) |
+| `AT+QMBNCFG="AutoSel",0` | Mematikan pemilihan profil MBN otomatis (mencegah APN tertimpa) |
+| `AT+QMBNCFG="list"` | Melihat daftar profil MBN yang tersedia |
+| `AT+QMBNCFG="deactivate"` | Menonaktifkan profil MBN yang sedang aktif |
 | `AT+CFUN=0` / `AT+CFUN=1` | Mematikan / menyalakan radio seluler tanpa reboot penuh |
 | `AT+CFUN=1,1` | Melakukan reboot penuh pada modem |
+| `AT+QCFG="resetfactory"` | Reset pabrik konfigurasi modem (otomatis reboot setelah `OK`) |
 
 </details>
 
